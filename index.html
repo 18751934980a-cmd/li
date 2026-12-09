@@ -100,17 +100,19 @@ const $=s=>document.querySelector(s);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('kaoyan_'+k))??d}catch(e){return d}};
 let records=load('records',{}),wrong=new Set(load('wrong',[])),favorites=new Set(load('favorites',[]));
 const SAVED=load('app_state',null);
+const POSITIONS=load('positions',{});
+function positionKey(){return [category,mode,topic].join('::');}
 let category=SAVED&&CATS.includes(SAVED.category)?SAVED.category:'全部';
 let mode=SAVED&&['sequential','random','wrong','fav'].includes(SAVED.mode)?SAVED.mode:'sequential';
 let topic=SAVED&&typeof SAVED.topic==='string'?SAVED.topic:'all',deck=[],idx=0,shuffleNext=false;
-function saveState(){try{localStorage.setItem('kaoyan_app_state',JSON.stringify({version:3,category,mode,topic,deckIds:deck.map(q=>q.id),idx,currentQuestionId:deck[idx]?.id||null,savedAt:Date.now()}));}catch(e){}}
+function saveState(){try{const currentId=deck[idx]?.id||null;const key=positionKey();if(currentId)POSITIONS[key]={questionId:currentId,idx,deckIds:deck.map(q=>q.id)};localStorage.setItem('kaoyan_positions',JSON.stringify(POSITIONS));localStorage.setItem('kaoyan_app_state',JSON.stringify({version:4,category,mode,topic,deckIds:deck.map(q=>q.id),idx,currentQuestionId:currentId,savedAt:Date.now()}));}catch(e){}}
 function save(){try{localStorage.setItem('kaoyan_records',JSON.stringify(records));localStorage.setItem('kaoyan_wrong',JSON.stringify([...wrong]));localStorage.setItem('kaoyan_favorites',JSON.stringify([...favorites]));}catch(e){}saveState();}
 function toast(msg){let el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
 function categoryQuestions(){return QUESTIONS.filter(q=>category==='全部'||q.cat===category)}
-function makeDeck(){let list=categoryQuestions();if(topic!=='all')list=list.filter(q=>q.topic===topic);if(mode==='wrong')list=list.filter(q=>wrong.has(q.id));if(mode==='fav')list=list.filter(q=>favorites.has(q.id));if(mode==='random'||shuffleNext)list=list.slice().sort(()=>Math.random()-.5);shuffleNext=false;deck=list;idx=0;render();saveState();}
+function makeDeck(){let list=categoryQuestions();if(topic!=='all')list=list.filter(q=>q.topic===topic);if(mode==='wrong')list=list.filter(q=>wrong.has(q.id));if(mode==='fav')list=list.filter(q=>favorites.has(q.id));if(mode==='random'||shuffleNext)list=list.slice().sort(()=>Math.random()-.5);shuffleNext=false;deck=list;const saved=POSITIONS[positionKey()];const savedIndex=saved?.questionId?deck.findIndex(q=>q.id===saved.questionId):-1;idx=savedIndex>=0?savedIndex:0;render();saveState();}
 function restoreAppState(){
   buildNav();refreshTopics();
-  if(SAVED&&(SAVED.version===2||SAVED.version===3)&&Array.isArray(SAVED.deckIds)){
+  if(SAVED&&(SAVED.version===2||SAVED.version===3||SAVED.version===4)&&Array.isArray(SAVED.deckIds)){
     const byId=new Map(QUESTIONS.map(q=>[q.id,q]));
     deck=SAVED.deckIds.map(id=>byId.get(id)).filter(Boolean);
     if(SAVED.topic!=='all'&&!categoryQuestions().some(q=>q.topic===topic))topic='all';

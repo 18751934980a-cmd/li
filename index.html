@@ -31,6 +31,31 @@ button,select{font:inherit}button{cursor:pointer}.app{max-width:1240px;margin:0 
 .data-backdrop.show{display:flex}.data-dialog{width:min(480px,100%);background:#fff;border-radius:18px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.24)}
 .data-dialog h3{margin:0 0 9px;font-size:18px}.data-dialog p{font-size:13px;color:#536a67;line-height:1.8;margin:0 0 14px}.data-actions{display:flex;gap:8px;flex-wrap:wrap}.data-actions .btn{flex:1;min-width:120px}
 
+
+/* 精简布局：突出题目与选项，减少装饰信息 */
+.app{max-width:1040px;padding:14px 20px 24px}
+.topbar{max-width:900px;margin:0 auto 12px;gap:10px}
+.brand{gap:0}.brand .mark,.brand p{display:none}.brand h1{font-size:17px;font-weight:750}
+.layout{display:block;max-width:900px;margin:0 auto}
+.sidebar{position:static;padding:0;margin:0 0 12px;background:transparent;border:0;border-radius:0;box-shadow:none}
+.side-title,.side-divider,.side-note{display:none}
+.nav{display:flex;justify-content:center;gap:6px;overflow-x:auto;padding:2px 0 6px}
+.nav button{white-space:nowrap;flex:0 0 auto;width:auto;padding:7px 13px;background:#fff;border:1px solid var(--line);border-radius:9px;font-size:12px}
+.nav button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.nav button.active .count{background:#ffffff25;color:#fff}
+.hero,.stats,.footer-note{display:none!important}
+.main{width:100%;max-width:900px;margin:0 auto}
+.toolbar{justify-content:center;margin:0 auto 12px;gap:8px}
+.toolbar .toggle{display:none}
+.toolbar .toolbar-spacer{display:none}
+.toolbar .select-wrap select{min-width:130px}
+.question-card{max-width:820px;margin:0 auto;padding:26px 30px;border-radius:14px;box-shadow:0 4px 18px rgba(23,56,65,.045)}
+.q-meta{margin-bottom:12px}.progress{margin-bottom:18px}.q-label{display:none}
+.stem{font-size:20px;line-height:1.75;margin-bottom:22px}
+.options{gap:12px}.option{padding:14px 16px;min-height:58px}
+.q-footer{margin-top:22px}
+@media(max-width:700px){.app{padding:10px 10px 18px}.topbar{margin-bottom:8px}.brand h1{font-size:15px}.top-actions{gap:5px}.top-actions .btn{font-size:11px;padding:7px 9px}.layout{max-width:100%}.nav{justify-content:flex-start}.nav button{padding:7px 11px}.toolbar{justify-content:stretch}.toolbar .select-wrap{flex:1}.toolbar .select-wrap select{width:100%;min-width:0}.toolbar #overviewBtn,.toolbar #shuffleBtn{font-size:11px;padding:8px 9px}.question-card{padding:17px 15px}.stem{font-size:17px;line-height:1.7}.options{grid-template-columns:1fr;gap:9px}.option{min-height:50px;padding:11px 12px}.q-meta{flex-direction:row;align-items:center}.chips{gap:5px}.chip{font-size:10px;padding:4px 7px}.q-progress{font-size:11px;white-space:nowrap}.q-footer{gap:10px}.left-tools,.right-tools{gap:6px}.icon-btn,.q-footer .btn{font-size:11px;padding:9px 10px}}
+
 </style></head><body>
 <div class="app">
 <header class="topbar"><div class="brand"><div class="mark">政</div><div><h1>小李2027考研政治刷题</h1><p>上册＋下册考点题库 · 四选一挖空训练 · 进度自动保存</p></div></div><div class="top-actions"><button class="btn" id="installBtn" aria-label="安装到手机桌面">安装到手机</button><button class="btn" id="dataBtn">进度备份</button><button class="btn" id="wrongTop">错题本 <span id="wrongTopCount">0</span></button><button class="btn" id="favTop">我的收藏</button></div></header>
@@ -78,18 +103,19 @@ const SAVED=load('app_state',null);
 let category=SAVED&&CATS.includes(SAVED.category)?SAVED.category:'全部';
 let mode=SAVED&&['sequential','random','wrong','fav'].includes(SAVED.mode)?SAVED.mode:'sequential';
 let topic=SAVED&&typeof SAVED.topic==='string'?SAVED.topic:'all',deck=[],idx=0,shuffleNext=false;
-function saveState(){try{localStorage.setItem('kaoyan_app_state',JSON.stringify({version:2,category,mode,topic,deckIds:deck.map(q=>q.id),idx,savedAt:Date.now()}));}catch(e){}}
+function saveState(){try{localStorage.setItem('kaoyan_app_state',JSON.stringify({version:3,category,mode,topic,deckIds:deck.map(q=>q.id),idx,currentQuestionId:deck[idx]?.id||null,savedAt:Date.now()}));}catch(e){}}
 function save(){try{localStorage.setItem('kaoyan_records',JSON.stringify(records));localStorage.setItem('kaoyan_wrong',JSON.stringify([...wrong]));localStorage.setItem('kaoyan_favorites',JSON.stringify([...favorites]));}catch(e){}saveState();}
 function toast(msg){let el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
 function categoryQuestions(){return QUESTIONS.filter(q=>category==='全部'||q.cat===category)}
 function makeDeck(){let list=categoryQuestions();if(topic!=='all')list=list.filter(q=>q.topic===topic);if(mode==='wrong')list=list.filter(q=>wrong.has(q.id));if(mode==='fav')list=list.filter(q=>favorites.has(q.id));if(mode==='random'||shuffleNext)list=list.slice().sort(()=>Math.random()-.5);shuffleNext=false;deck=list;idx=0;render();saveState();}
 function restoreAppState(){
   buildNav();refreshTopics();
-  if(SAVED&&SAVED.version===2&&Array.isArray(SAVED.deckIds)){
+  if(SAVED&&(SAVED.version===2||SAVED.version===3)&&Array.isArray(SAVED.deckIds)){
     const byId=new Map(QUESTIONS.map(q=>[q.id,q]));
     deck=SAVED.deckIds.map(id=>byId.get(id)).filter(Boolean);
     if(SAVED.topic!=='all'&&!categoryQuestions().some(q=>q.topic===topic))topic='all';
-    idx=Math.min(Math.max(Number(SAVED.idx)||0,0),deck.length);
+    const savedQuestionIndex=SAVED.currentQuestionId?deck.findIndex(q=>q.id===SAVED.currentQuestionId):-1;
+    idx=savedQuestionIndex>=0?savedQuestionIndex:Math.min(Math.max(Number(SAVED.idx)||0,0),deck.length);
     $('#topicSelect').value=topic;$('#modeSelect').value=mode;
     document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.cat===category));
     render();saveState();
@@ -133,7 +159,7 @@ function buildNav(){let nav=$('#nav');nav.innerHTML=CATS.map(c=>`<button data-ca
 $('#topicSelect').onchange=e=>{topic=e.target.value;makeDeck()};$('#modeSelect').onchange=e=>{mode=e.target.value;makeDeck()};$('#shuffleBtn').onclick=()=>{shuffleNext=true;mode='random';$('#modeSelect').value='random';makeDeck();toast('题目已随机重排')};$('#wrongTop').onclick=()=>{mode='wrong';$('#modeSelect').value=mode;makeDeck()};$('#favTop').onclick=()=>{mode='fav';$('#modeSelect').value=mode;makeDeck()};
 $('#overviewBtn').onclick=openOverview;$('#closeOverview').onclick=closeOverview;$('#overviewSearch').oninput=renderOverviewGrid;$('#overviewModal').onclick=e=>{if(e.target===$('#overviewModal'))closeOverview()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#overviewModal').classList.contains('show')){closeOverview();return;}if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if(['a','b','c','d'].includes(e.key.toLowerCase())){let b=document.querySelector(`[data-opt="${'abcd'.indexOf(e.key.toLowerCase())}"]`);if(b)b.click()}if(e.key==='ArrowRight'&&$('#nextBtn')&&!$('#nextBtn').disabled)$('#nextBtn').click();if(e.key==='ArrowLeft'&&$('#prevBtn')&&!$('#prevBtn').disabled)$('#prevBtn').click()});
-window.addEventListener('beforeunload',saveState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState()});
+window.addEventListener('beforeunload',saveState);window.addEventListener('pagehide',saveState);window.addEventListener('pageshow',()=>{const state=load('app_state',null);if(state?.currentQuestionId){const i=deck.findIndex(q=>q.id===state.currentQuestionId);if(i>=0&&i!==idx){idx=i;render();}}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState()});
 // 导出/导入本地进度，便于从旧网页迁移到 HTTPS 安装版。
 const dataModal = $('#dataModal');
 $('#dataBtn').addEventListener('click', () => { dataModal.classList.add('show'); dataModal.setAttribute('aria-hidden','false'); });

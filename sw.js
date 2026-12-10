@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoli-kaoyan-politics-2027-v6';
+const CACHE_NAME = 'xiaoli-kaoyan-politics-2027-v7';
 const APP_SHELL = [
   './',
   './index.html',
